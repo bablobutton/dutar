@@ -60,7 +60,7 @@ pub fn load_and_play(model: &mut Model) -> Result<()> {
 fn create_callback_source_play_next(tx: Sender<Message>) -> EmptyCallback {
     EmptyCallback::new(Box::new(move || {
         info!("Song has ended, playing next one");
-        if let Err(e) = tx.send(Message::Next) {
+        if let Err(e) = tx.send(Message::Next(false)) {
             error!("Error sending message to play next over channel: {e}");
         }
     }))

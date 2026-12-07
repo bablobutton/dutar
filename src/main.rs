@@ -115,6 +115,7 @@ struct SavedState {
     volume: f32,
     current_song_index: usize,
     current_duration: Duration,
+    repeat: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -145,7 +146,7 @@ enum Message {
     Pause,
     SkipForward,
     SkipBack,
-    Next,
+    Next(bool),
     Previous,
     Quit,
     OpenSafeExit,
@@ -157,6 +158,7 @@ enum Message {
     ToggleMute,
     Mute,
     Unmute,
+    ToggleRepeat,
     EraseChar,
     OpenSearch,
     OpenHints,
@@ -250,22 +252,16 @@ fn handle_hotkey(keycode: event::KeyCode) -> Option<Message> {
         event::KeyCode::Char('k') => Some(Message::TogglePlay),
         event::KeyCode::Char('l') => Some(Message::SkipForward),
         event::KeyCode::Char('j') => Some(Message::SkipBack),
-        event::KeyCode::Char('n') => Some(Message::Next),
+        event::KeyCode::Char('n') => Some(Message::Next(true)),
         event::KeyCode::Char('p') => Some(Message::Previous),
         event::KeyCode::Char('m') => Some(Message::ToggleMute),
+        event::KeyCode::Char('r') => Some(Message::ToggleRepeat),
         event::KeyCode::Char('=' | '+') => Some(Message::VolumeUp),
         event::KeyCode::Char('-' | '_') => Some(Message::VolumeDown),
         event::KeyCode::Char('?') => Some(Message::OpenHints),
         event::KeyCode::Char('/') => Some(Message::OpenSearch),
         event::KeyCode::Char(ch @ '0'..='9') => Some(Message::JumpTo(ch as u8 - b'0')),
         _ => None,
-    }
-}
-
-fn set_playing(model: &mut Model, result: Result<()>) {
-    match result {
-        Ok(()) => model.app_state = AppState::Player(PlayerState::Playing),
-        Err(e) => error!("Error starting playback: {e}"),
     }
 }
 
@@ -280,7 +276,10 @@ fn update(model: &mut Model, msg: Message) -> Option<Message> {
         }
         Message::Play => {
             let result = controls::play(model);
-            set_playing(model, result);
+            match result {
+                Ok(()) => model.app_state = AppState::Player(PlayerState::Playing),
+                Err(e) => error!("Error starting playback: {e}"),
+            }
             None
         }
         Message::Pause => {
@@ -300,14 +299,26 @@ fn update(model: &mut Model, msg: Message) -> Option<Message> {
             handle_skip(model, SkipDirection::Backwards);
             None
         }
-        Message::Next => {
-            let result = controls::play_next(model);
-            set_playing(model, result);
+        Message::Next(force) => {
+            if force || !model.saved_state.repeat {
+                match controls::play_next(model) {
+                    Ok(()) => model.app_state = AppState::Player(PlayerState::Playing),
+                    Err(e) => error!("Error playing next: {e}"),
+                }
+            } else {
+                match controls::load_and_play(model) {
+                    Ok(()) => model.app_state = AppState::Player(PlayerState::Playing),
+                    Err(e) => error!("Error loading and playing: {e}"),
+                }
+            }
             None
         }
         Message::Previous => {
             let result = controls::play_previous(model);
-            set_playing(model, result);
+            match result {
+                Ok(()) => model.app_state = AppState::Player(PlayerState::Playing),
+                Err(e) => error!("Error playing previous: {e}"),
+            }
             None
         }
         Message::VolumeUp => {
@@ -331,6 +342,10 @@ fn update(model: &mut Model, msg: Message) -> Option<Message> {
         }
         Message::Unmute => {
             controls::set_volume(model, model.saved_state.volume);
+            None
+        }
+        Message::ToggleRepeat => {
+            model.saved_state.repeat = !model.saved_state.repeat;
             None
         }
         Message::OpenHints => {
@@ -383,7 +398,10 @@ fn update(model: &mut Model, msg: Message) -> Option<Message> {
         Message::PlayFromSearch(idx) => {
             model.queue.set_current_song_idx(idx);
             let result = controls::load_and_play(model);
-            set_playing(model, result);
+            match result {
+                Ok(()) => model.app_state = AppState::Player(PlayerState::Playing),
+                Err(e) => error!("Error playing from search: {e}"),
+            }
             None
         }
         Message::JumpTo(place) => {

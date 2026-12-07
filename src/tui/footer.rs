@@ -42,7 +42,13 @@ fn render_playing_status(model: &Model, frame: &mut Frame, area: Rect) {
     };
 
     let state_text = match model.app_state {
-        AppState::Player(PlayerState::Playing) => "Playing ",
+        AppState::Player(PlayerState::Playing) => {
+            if model.saved_state.repeat {
+                "(repeat) Playing "
+            } else {
+                "Playing "
+            }
+        }
         _ => "Paused ",
     };
 

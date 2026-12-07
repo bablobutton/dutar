@@ -5,7 +5,7 @@ use ratatui::style::{Color, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Borders, Clear, List, ListItem};
 
-const HOTKEYS: [[&str; 2]; 13] = [
+const HOTKEYS: [[&str; 2]; 14] = [
     ["k", "Toggle play/pause"],
     ["Ctrl+C", "Quit with confirmation"],
     ["l", "Skip forward"],
@@ -18,6 +18,7 @@ const HOTKEYS: [[&str; 2]; 13] = [
     ["?", "Show hints"],
     ["/", "Search"],
     ["Esc", "Clear search"],
+    ["r", "Repeat mode"],
     ["0..=9", "Jump within track"],
 ];
 
