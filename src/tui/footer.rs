@@ -20,6 +20,7 @@ pub fn render_footer(model: &Model, frame: &mut Frame, area: Rect) {
         render_safe_exit(frame, safe_exit_area);
     }
 
+    render_modes(model, frame, safe_exit_area);
     render_playing_status(model, frame, status_area);
     render_bars(model, frame, bars_area);
 }
@@ -33,6 +34,16 @@ fn render_safe_exit(frame: &mut Frame, area: Rect) {
     frame.render_widget(textual, area);
 }
 
+fn render_modes(model: &Model, frame: &mut Frame, area: Rect) {
+    let color = if model.saved_state.repeat {
+        Color::Green
+    } else {
+        Color::DarkGray
+    };
+    let modes = Paragraph::new(Span::styled("repeat", Style::default().fg(color))).right_aligned();
+    frame.render_widget(modes, area);
+}
+
 fn render_playing_status(model: &Model, frame: &mut Frame, area: Rect) {
     let yellow = |s: &str| {
         Span::styled(
@@ -42,13 +53,7 @@ fn render_playing_status(model: &Model, frame: &mut Frame, area: Rect) {
     };
 
     let state_text = match model.app_state {
-        AppState::Player(PlayerState::Playing) => {
-            if model.saved_state.repeat {
-                "(repeat) Playing "
-            } else {
-                "Playing "
-            }
-        }
+        AppState::Player(PlayerState::Playing) => "Playing ",
         _ => "Paused ",
     };
 
