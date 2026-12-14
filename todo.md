@@ -57,3 +57,4 @@ Here are some draft ideas:
 * Read/Write metadata (format recongnition, duration, titles).
 * Play a song but not occupy entire terminal screen, just a few rows below the shell cmd line `$` with name, duration, and a little oscilloscope.
 * Trim duration.
+* NEOVIM PLUGIN INTEGRATED WITH TELESCOPE/SNACKS.picker to pick/search/filter songs. But this will have to come after decoupling UI from player daemon.
