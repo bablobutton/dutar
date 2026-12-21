@@ -46,7 +46,7 @@ impl DB {
 
     pub fn read_saved_state(&self) -> Result<SavedState> {
         let saved_state = self.conn.query_row(
-            "SELECT volume, current_song_index, current_duration_ms, repeat FROM saved_state WHERE id = 1",
+            "SELECT volume, current_song_index, current_duration_ms, repeat, shuffle_seed FROM saved_state WHERE id = 1",
             [],
             |row| {
                 Ok(SavedState {
@@ -54,6 +54,7 @@ impl DB {
                     current_song_index: row.get(1)?,
                     current_duration: Duration::from_millis(row.get(2)?),
                     repeat: row.get(3)?,
+                    shuffle_seed: row.get(4)?,
                 })
             },
         )?;
@@ -69,7 +70,8 @@ impl DB {
             volume = ?,
             current_song_index = ?,
             current_duration_ms = ?,
-            repeat = ?
+            repeat = ?,
+            shuffle_seed = ?
         WHERE id = 1
         ",
             params![
@@ -77,6 +79,7 @@ impl DB {
                 saved_state.current_song_index,
                 saved_state.current_duration.as_millis() as u64,
                 saved_state.repeat,
+                saved_state.shuffle_seed,
             ],
         )?;
         Ok(())

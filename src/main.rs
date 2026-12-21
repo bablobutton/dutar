@@ -116,6 +116,7 @@ struct SavedState {
     current_song_index: usize,
     current_duration: Duration,
     repeat: bool,
+    shuffle_seed: Option<u32>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -159,6 +160,9 @@ enum Message {
     Mute,
     Unmute,
     ToggleRepeat,
+    ToggleShuffle,
+    Shuffle,
+    Unshuffle,
     EraseChar,
     OpenSearch,
     OpenHints,
@@ -256,6 +260,7 @@ fn handle_hotkey(keycode: event::KeyCode) -> Option<Message> {
         event::KeyCode::Char('p') => Some(Message::Previous),
         event::KeyCode::Char('m') => Some(Message::ToggleMute),
         event::KeyCode::Char('r') => Some(Message::ToggleRepeat),
+        event::KeyCode::Char('s') => Some(Message::ToggleShuffle),
         event::KeyCode::Char('=' | '+') => Some(Message::VolumeUp),
         event::KeyCode::Char('-' | '_') => Some(Message::VolumeDown),
         event::KeyCode::Char('?') => Some(Message::OpenHints),
@@ -348,6 +353,18 @@ fn update(model: &mut Model, msg: Message) -> Option<Message> {
             model.saved_state.repeat = !model.saved_state.repeat;
             None
         }
+        Message::ToggleShuffle => {
+            let seed = rand::random::<u32>();
+            let is_ordered = model.saved_state.shuffle_seed.is_none();
+            model.saved_state.shuffle_seed = Some(seed);
+            if is_ordered {
+                Some(Message::Shuffle)
+            } else {
+                Some(Message::Unshuffle)
+            }
+        }
+        Message::Shuffle => None,
+        Message::Unshuffle => None,
         Message::OpenHints => {
             model.show_hints = true;
             None

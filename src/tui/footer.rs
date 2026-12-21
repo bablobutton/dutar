@@ -35,12 +35,26 @@ fn render_safe_exit(frame: &mut Frame, area: Rect) {
 }
 
 fn render_modes(model: &Model, frame: &mut Frame, area: Rect) {
-    let color = if model.saved_state.repeat {
-        Color::Green
-    } else {
-        Color::DarkGray
-    };
-    let modes = Paragraph::new(Span::styled("repeat", Style::default().fg(color))).right_aligned();
+    let modes = Paragraph::new(Line::from(vec![
+        Span::styled(
+            "repeat",
+            Style::default().fg(if model.saved_state.repeat {
+                Color::Green
+            } else {
+                Color::DarkGray
+            }),
+        ),
+        Span::styled("/", Style::default().fg(Color::DarkGray)),
+        Span::styled(
+            "shuffle",
+            Style::default().fg(if model.saved_state.shuffle_seed.is_some() {
+                Color::Green
+            } else {
+                Color::DarkGray
+            }),
+        ),
+    ]))
+    .right_aligned();
     frame.render_widget(modes, area);
 }
 
