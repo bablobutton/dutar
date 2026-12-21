@@ -7,6 +7,7 @@ const MIGRATIONS_SLICE: &[M<'_>] = &[
     M::up("ALTER TABLE saved_state ADD COLUMN current_song_index INTEGER NOT NULL DEFAULT 0;"),
     M::up("ALTER TABLE saved_state ADD COLUMN current_duration_ms INTEGER NOT NULL DEFAULT 0;"),
     M::up("ALTER TABLE saved_state ADD COLUMN repeat BOOL NOT NULL DEFAULT FALSE;"),
+    M::up("ALTER TABLE saved_state ADD COLUMN shuffle_seed INTEGER DEFAULT NULL;"),
 ];
 const MIGRATIONS: Migrations<'_> = Migrations::from_slice(MIGRATIONS_SLICE);
 
