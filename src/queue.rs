@@ -254,6 +254,11 @@ impl SongQueue {
                 }
             };
             self.queue.swap(i, y as usize);
+            if i == self.current_idx {
+                self.current_idx = y as usize;
+            } else if y as usize == self.current_idx {
+                self.current_idx = i;
+            }
         }
     }
 
@@ -274,6 +279,11 @@ impl SongQueue {
                 }
             };
             self.queue.swap(i, y as usize);
+            if i == self.current_idx {
+                self.current_idx = y as usize;
+            } else if y as usize == self.current_idx {
+                self.current_idx = i;
+            }
         }
     }
 }
@@ -282,8 +292,8 @@ impl SongQueue {
 mod tests {
     use super::*;
 
-    fn queue(names: &[&str]) -> SongQueue {
-        SongQueue::new(
+    fn queue(names: &[&str], current_idx: usize) -> SongQueue {
+        let mut queue = SongQueue::new(
             names
                 .iter()
                 .map(|n| Song {
@@ -291,12 +301,14 @@ mod tests {
                     metadata: None,
                 })
                 .collect(),
-        )
+        );
+        queue.current_idx = current_idx;
+        queue
     }
 
     #[test]
     fn step_wraps_within_filter() {
-        let mut q = queue(&["a1", "b", "a2", "c", "a3"]);
+        let mut q = queue(&["a1", "b", "a2", "c", "a3"], 0);
         q.set_filter("a");
         q.advance().unwrap();
         assert_eq!(q.current_idx, 2);
@@ -309,7 +321,7 @@ mod tests {
 
     #[test]
     fn remove_keeps_filter_consistent() {
-        let mut q = queue(&["a1", "b", "a2", "c", "a3"]);
+        let mut q = queue(&["a1", "b", "a2", "c", "a3"], 0);
         q.set_filter("a");
         q.set_current_song_idx(2);
         q.remove_current_song();
@@ -324,7 +336,7 @@ mod tests {
         for queue_len in [0, 1, 2, 3, 5, 10, 11, 12, 256, 1002, 1003, 1004] {
             let owned_names: Vec<String> = (0..queue_len).map(|n| n.to_string()).collect();
             let names: Vec<&str> = owned_names.iter().map(String::as_str).collect();
-            let mut queue = queue(&names);
+            let mut queue = queue(&names, 3);
             let original_queue = queue.clone();
 
             let seed = {
@@ -340,6 +352,7 @@ mod tests {
             for i in 0..queue_len {
                 assert_eq!(queue.queue[i], original_queue.queue[i]);
             }
+            assert_eq!(queue.current_idx, original_queue.current_idx);
         }
     }
 
