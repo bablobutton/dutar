@@ -1,23 +1,24 @@
-use crate::utils::{extract_metadata, for_each_file};
+use crate::utils;
 use color_eyre::{Result, eyre::WrapErr, eyre::eyre};
 use dirs::{audio_dir, home_dir};
 use log::{debug, error, info};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+#[derive(Clone)]
 pub struct SongQueue {
     queue: Vec<Song>,
     current_idx: usize,
     filtered_indices: Option<Vec<usize>>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Song {
     pub path: PathBuf,
     pub metadata: Option<Metadata>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Metadata {
     pub title: String,
     pub artist: String,
@@ -87,6 +88,10 @@ impl SongQueue {
 
     pub fn is_empty(&self) -> bool {
         self.queue.is_empty()
+    }
+
+    pub fn len(&self) -> usize {
+        self.queue.len()
     }
 
     pub fn remove_current_song(&mut self) {
@@ -167,7 +172,7 @@ impl SongQueue {
 
         let mut songs = Vec::new();
         if path.is_dir() {
-            for_each_file(path, &mut |file| songs.extend(Self::load_song(file)));
+            utils::for_each_file(path, &mut |file| songs.extend(Self::load_song(file)));
         } else {
             songs.extend(Self::load_song(path));
         }
@@ -184,7 +189,7 @@ impl SongQueue {
                 debug!("Found audio file: {}", path.display());
                 Some(Song {
                     path: path.to_path_buf(),
-                    metadata: extract_metadata(path),
+                    metadata: utils::extract_metadata(path),
                 })
             }
             Ok(_) => None,
@@ -231,6 +236,46 @@ impl SongQueue {
             None => self.queue.iter().enumerate().collect(),
         }
     }
+
+    pub fn shuffle(&mut self, seed: u64) {
+        let prime = seed >> 42;
+        let a = (seed >> 21) & 0x1F_FFFF;
+        let b = seed & 0x1F_FFFF;
+        let f = |x: u64| -> u64 { (a * x + b) % prime };
+
+        let mut x = -1i32;
+        let len = self.queue.len();
+        for i in 0..len {
+            let y = loop {
+                x += 1;
+                let y = f(x as u64);
+                if y < len as u64 {
+                    break y;
+                }
+            };
+            self.queue.swap(i, y as usize);
+        }
+    }
+
+    pub fn unshuffle(&mut self, seed: u64) {
+        let prime = seed >> 42;
+        let a = (seed >> 21) & 0x1F_FFFF;
+        let b = seed & 0x1F_FFFF;
+        let f = |x: u64| -> u64 { (a * x + b) % prime };
+
+        let len = self.queue.len();
+        let mut x = prime;
+        for i in (0..len).rev() {
+            let y = loop {
+                x -= 1;
+                let y = f(x);
+                if y < len as u64 {
+                    break y;
+                }
+            };
+            self.queue.swap(i, y as usize);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -273,4 +318,30 @@ mod tests {
         q.remove_current_song();
         assert_eq!(q.get_current_song().unwrap().path, PathBuf::from("a1"));
     }
+
+    #[test]
+    fn shuffle_unshuffle() {
+        for queue_len in [0, 1, 2, 3, 5, 10, 11, 12, 256, 1002, 1003, 1004] {
+            let owned_names: Vec<String> = (0..queue_len).map(|n| n.to_string()).collect();
+            let names: Vec<&str> = owned_names.iter().map(String::as_str).collect();
+            let mut queue = queue(&names);
+            let original_queue = queue.clone();
+
+            let seed = {
+                let prime = utils::find_prime(queue_len) as u64;
+                let a = rand::random_range(1..prime);
+                let b = rand::random_range(1..prime);
+                (prime << 42) | (a << 21) | b
+            };
+
+            queue.shuffle(seed);
+            queue.unshuffle(seed);
+
+            for i in 0..queue_len {
+                assert_eq!(queue.queue[i], original_queue.queue[i]);
+            }
+        }
+    }
+
+    // #[test]
 }

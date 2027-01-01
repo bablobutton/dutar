@@ -60,3 +60,35 @@ pub fn extract_metadata(path: &Path) -> Option<Metadata> {
         duration_seconds: tagged_file.properties().duration().as_secs(),
     })
 }
+
+const PRIME_LIMIT: usize = 10_000;
+const PRIME_COUNT: usize = 1229;
+const fn sieve_primes() -> [u32; PRIME_COUNT] {
+    let mut composite = [false; PRIME_LIMIT + 1];
+    let mut primes = [0u32; PRIME_COUNT];
+    let mut count = 0;
+    let mut n = 2;
+    while n <= PRIME_LIMIT {
+        if !composite[n] {
+            primes[count] = n as u32;
+            count += 1;
+            let mut multiple = n * n;
+            while multiple <= PRIME_LIMIT {
+                composite[multiple] = true;
+                multiple += n;
+            }
+        }
+        n += 1;
+    }
+    assert!(count == PRIME_COUNT);
+    primes
+}
+
+const PRIMES: [u32; PRIME_COUNT] = sieve_primes();
+
+pub fn find_prime(at_least: usize) -> u32 {
+    let idx = PRIMES.partition_point(|&p| (p as usize) < at_least);
+    *PRIMES
+        .get(idx)
+        .expect("holy shit you're shuffling > {PRIME_LIMIT} songs")
+}
