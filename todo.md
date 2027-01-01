@@ -26,6 +26,7 @@
     - best is to fork crossterm and implement what we need.
 
 * Removing/adding to queue. Should work via search mechanism - search should be done across all available songs, sort of a global playlist.
+    - removing from a queue needs to be done via flagging, not actually removing element - not to mess up shuffling.
 * The Artist, Title, Album names of the song currently in focus move so you can see all of the data
 * Some way to scroll list without switching songs (<C-d>/<C-u> like vim? ).
     - Or, alternatively we could make <C-n>/<C-p> to change selection instead of switching songs. Selected song can then be played when hit say <Enter>. <C-d>/<C-u> like vim can still be added.

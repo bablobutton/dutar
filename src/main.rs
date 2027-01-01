@@ -116,7 +116,7 @@ struct SavedState {
     current_song_index: usize,
     current_duration: Duration,
     repeat: bool,
-    shuffle_seed: Option<u32>,
+    shuffle_seed: Option<u64>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -162,7 +162,7 @@ enum Message {
     ToggleRepeat,
     ToggleShuffle,
     Shuffle,
-    Unshuffle,
+    Unshuffle(u64),
     EraseChar,
     OpenSearch,
     OpenHints,
@@ -354,17 +354,29 @@ fn update(model: &mut Model, msg: Message) -> Option<Message> {
             None
         }
         Message::ToggleShuffle => {
-            let seed = rand::random::<u32>();
-            let is_ordered = model.saved_state.shuffle_seed.is_none();
-            model.saved_state.shuffle_seed = Some(seed);
-            if is_ordered {
+            if model.saved_state.shuffle_seed.is_none() {
+                let prime = utils::find_prime(model.queue.len()) as u64;
+                let a = rand::random_range(1..prime);
+                let b = rand::random_range(1..prime);
+                // 22 bits for prime, 21 bits for each random. number of songs loaded <<< 2^21.
+                model.saved_state.shuffle_seed = Some((prime << 42) | (a << 21) | b);
                 Some(Message::Shuffle)
             } else {
-                Some(Message::Unshuffle)
+                let old_seed = model.saved_state.shuffle_seed.expect("previously shuffled");
+                model.saved_state.shuffle_seed = None;
+                Some(Message::Unshuffle(old_seed))
             }
         }
-        Message::Shuffle => None,
-        Message::Unshuffle => None,
+        Message::Shuffle => {
+            model
+                .queue
+                .shuffle(model.saved_state.shuffle_seed.expect("seed is generated"));
+            None
+        }
+        Message::Unshuffle(seed) => {
+            model.queue.unshuffle(seed);
+            None
+        }
         Message::OpenHints => {
             model.show_hints = true;
             None
