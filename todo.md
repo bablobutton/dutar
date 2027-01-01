@@ -1,10 +1,12 @@
 ## Bugs
 
+* Shuffling when filtered search is active breaks both filtered search and shuffling.
+    - I think we should implement swappable queues where we would have separate queues or temporary queues for cases like filtered search or playing another playlist (which we don't have yet).
+
 ## Rough plan of things to do in no particular order
 
 * Support creating playlists.
 * Some way of displaying and playing albums, playlists, artists. - depends on playlists.
-* Shuffle, repeat - depends on playlists.
 * Album cover -> ASCII art
 * "Schedule next" hotkey. - depends on playlists.
 * Make OS recognize dutar as music player so that headset integration works, multi media keys, so on. - this is so non trivial and technically limited if done multiplatform. E.g. macos complicates this if done in a terminal app and not a gui.
